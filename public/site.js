@@ -36,7 +36,6 @@
     var q = document.getElementById("q");
     var category = document.getElementById("category");
     var tld = document.getElementById("tld");
-    var max = document.getElementById("max");
     var len = document.getElementById("len");
     var count = document.getElementById("result-count");
     var empty = document.getElementById("empty");
@@ -47,21 +46,17 @@
       q.value = params.get("q") || "";
       category.value = params.get("category") || "";
       tld.value = params.get("tld") || "";
-      max.value = params.get("max") || "";
       len.value = params.get("len") || "";
     }
 
     function apply() {
       var query = q.value.trim().toLowerCase();
-      var maxN = max.value ? Number(max.value) : null;
       var shown = 0;
       cards.forEach(function (card) {
-        var price = card.dataset.price === "" ? null : Number(card.dataset.price);
         var ok = true;
         if (category.value && card.dataset.category !== category.value) ok = false;
         if (tld.value && card.dataset.tld !== tld.value) ok = false;
         if (len.value && card.dataset.len !== len.value) ok = false;
-        if (maxN != null && (price == null || price > maxN)) ok = false;
         if (query && (card.dataset.text || "").indexOf(query) === -1) ok = false;
         card.hidden = !ok;
         if (ok) shown += 1;
@@ -80,7 +75,6 @@
       if (q.value.trim()) params.set("q", q.value.trim());
       if (category.value) params.set("category", category.value);
       if (tld.value) params.set("tld", tld.value);
-      if (max.value) params.set("max", max.value);
       if (len.value) params.set("len", len.value);
       var next = params.toString();
       history.replaceState(null, "", next ? "?" + next : location.pathname);
@@ -88,13 +82,27 @@
 
     readUrl();
     apply();
-    filterForm.addEventListener("submit", function (event) {
-      event.preventDefault();
+    var searchBtn = document.getElementById("search-filters");
+    if (searchBtn) {
+      searchBtn.addEventListener("click", function () {
+        writeUrl();
+        apply();
+        track("search", { q: q.value });
+      });
+    }
+    q.addEventListener("input", function () {
       writeUrl();
       apply();
-      track("search", { q: q.value });
     });
-    [category, tld, max, len].forEach(function (el) {
+    q.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        writeUrl();
+        apply();
+        track("search", { q: q.value });
+      }
+    });
+    [category, tld, len].forEach(function (el) {
       el.addEventListener("change", function () {
         writeUrl();
         apply();
@@ -104,7 +112,6 @@
       q.value = "";
       category.value = "";
       tld.value = "";
-      max.value = "";
       len.value = "";
       writeUrl();
       apply();
@@ -152,146 +159,20 @@
     el.textContent = "Opened " + count + " times in this browser.";
   });
 
-  Array.prototype.forEach.call(document.querySelectorAll(".js-inquiry"), function (formEl) {
-    var params = new URLSearchParams(location.search);
-    if (!formEl.dataset.domain && params.get("domain")) {
-      formEl.dataset.domain = params.get("domain");
-      var intent = params.get("intent") || "contact";
-      formEl.dataset.intent = intent;
-      var heading = formEl.querySelector("h2");
-      if (heading) {
-        heading.textContent =
-          intent === "buy" ? "Buy now via escrow" : intent === "offer" ? "Make an offer" : "Contact the agent";
+  var offerCard = document.querySelector("[data-offer-card]");
+  if (offerCard && !offerCard.getAttribute("data-domain")) {
+    var wanted = new URLSearchParams(location.search).get("domain");
+    if (wanted && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(wanted)) {
+      var link = offerCard.querySelector("[data-offer-link]");
+      var label = offerCard.querySelector("[data-offer-name]");
+      if (link) {
+        link.href =
+          "mailto:sales@desertrich.com?subject=" +
+          encodeURIComponent("Offer: " + wanted) +
+          "&body=" +
+          encodeURIComponent("Hello,\n\nI would like to make an offer on " + wanted + ".\n\nOffer amount (USD):\nIntended use:\nTimeline:\n\nThank you.");
       }
-      var blurb = formEl.querySelector("p");
-      if (blurb) blurb.textContent = params.get("domain");
-      if (intent !== "contact" && !formEl.querySelector("[name=amount]")) {
-        var label = document.createElement("label");
-        label.className = "grid gap-1 text-sm text-fg";
-        label.innerHTML = 'Amount in USD<input class="field" name="amount" inputmode="decimal" />';
-        var note = formEl.querySelector("textarea");
-        if (note && note.parentElement) note.parentElement.before(label);
-      }
+      if (label) label.textContent = wanted + " · serious offers considered";
     }
-
-    formEl.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var data = new FormData(formEl);
-      var name = String(data.get("name") || "").trim();
-      var email = String(data.get("email") || "").trim();
-      var amount = String(data.get("amount") || "").trim();
-      var note = String(data.get("note") || "").trim();
-      var error = formEl.querySelector(".js-error");
-      if (name.length < 2) {
-        error.textContent = "Add your name.";
-        error.classList.remove("hidden");
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        error.textContent = "Use a real email so the agent can reply.";
-        error.classList.remove("hidden");
-        return;
-      }
-      var id = "EF-" + Date.now().toString(36).toUpperCase();
-      var domain = formEl.dataset.domain || "";
-      var formIntent = formEl.dataset.intent || "contact";
-      try {
-        var prev = JSON.parse(localStorage.getItem("ef-inquiries") || "[]");
-        localStorage.setItem(
-          "ef-inquiries",
-          JSON.stringify(
-            [{ id: id, name: name, email: email, amount: amount, note: note, domain: domain, intent: formIntent, at: new Date().toISOString() }]
-              .concat(prev)
-              .slice(0, 20),
-          ),
-        );
-      } catch (e) {}
-      track("inquiry_submit", { intent: formIntent, domain: domain || "general" });
-      error.classList.add("hidden");
-      var done = formEl.querySelector(".js-done");
-      var copy = formEl.querySelector(".js-done-copy");
-      var mailto = formEl.querySelector(".js-mailto");
-      var subject = encodeURIComponent(
-        (headingText(formEl) || "Inquiry") + ": " + (domain || "ErrorFound") + " (" + id + ")",
-      );
-      var body = encodeURIComponent(
-        "Reference: " +
-          id +
-          "\nName: " +
-          name +
-          "\nEmail: " +
-          email +
-          "\nDomain: " +
-          (domain || "n/a") +
-          "\nAmount: " +
-          (amount || "n/a") +
-          "\n\n" +
-          note,
-      );
-      if (copy) {
-        copy.textContent =
-          "Inquiry " +
-          id +
-          " is stored in this browser. Email it so it is not only local. Nothing is purchased until escrow opens and you control the name.";
-      }
-      if (mailto) mailto.href = "mailto:sales@desertrich.com?subject=" + subject + "&body=" + body;
-      Array.prototype.forEach.call(formEl.children, function (child) {
-        if (child !== done && child.tagName !== "H2") child.classList.add("hidden");
-      });
-      done.classList.remove("hidden");
-    });
-  });
-
-  function headingText(formEl) {
-    var heading = formEl.querySelector("h2");
-    return heading ? heading.textContent : "";
-  }
-
-  var exit = document.getElementById("exit");
-  var exitForm = document.getElementById("exit-form");
-  var exitClose = document.getElementById("exit-close");
-  if (exit && exitForm && exitClose) {
-    var armed = false;
-    var shown = false;
-    try {
-      if (sessionStorage.getItem("ef-exit")) shown = true;
-    } catch (e) {}
-    setTimeout(function () {
-      armed = true;
-    }, 8000);
-    document.addEventListener("mouseout", function (event) {
-      if (!armed || shown || event.clientY > 8) return;
-      shown = true;
-      try {
-        sessionStorage.setItem("ef-exit", "1");
-      } catch (e) {}
-      exit.hidden = false;
-      exit.classList.remove("hidden");
-      exit.classList.add("flex");
-    });
-    function closeExit() {
-      exit.hidden = true;
-      exit.classList.add("hidden");
-      exit.classList.remove("flex");
-    }
-    exitClose.addEventListener("click", closeExit);
-    exit.addEventListener("click", function (event) {
-      if (event.target === exit) closeExit();
-    });
-    exitForm.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var emailInput = document.getElementById("exit-email");
-      var email = emailInput.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
-      try {
-        localStorage.setItem("ef-note-email", email);
-      } catch (e) {}
-      track("portfolio_note", { email: true });
-      var doneNote = document.getElementById("exit-done");
-      doneNote.textContent = "Saved in this browser. The note will use " + email + ".";
-      doneNote.classList.remove("hidden");
-      var button = exitForm.querySelector("button");
-      if (button) button.classList.add("hidden");
-    });
   }
 })();

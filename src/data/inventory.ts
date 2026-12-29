@@ -177,7 +177,7 @@ export const LISTINGS: DomainListing[] = [
     featured: false,
     tagline: "A lane for the work that happens after the page goes red.",
     summary:
-      "debuglane.com is a clear technology name for debugging tools, education, or a support product. Dictionary-clear, hyphen-free, and priced under a typical seed-stage rename.",
+      "debuglane.com is a clear technology name for debugging tools, education, or a support product. Dictionary-clear, hyphen-free, and easy to spell.",
     uses: ["Debugging product", "Developer education", "Support tooling"],
     keywords: ["debug", "tech", "developer"],
   },
@@ -304,7 +304,7 @@ export const ARTICLES: Article[] = [
     blocks: [
       {
         paragraphs: [
-          "A premium domain is not priced like a hosting plan. It is priced like a one-of-one asset: there is no second errorfound.net, and the seller does not restock. That is why marketplaces publish an asking price or take offers instead of a shopping-cart discount.",
+          "A premium domain is not priced like a hosting plan. It is priced like a one-of-one asset: there is no second errorfound.net, and the seller does not restock. That is why marketplaces take offers instead of a shopping-cart discount.",
           "Serious buyers underwrite four things before they talk price: the extension, the length of the name to the left of the dot, whether a human can spell it after hearing it once, and whether the words already mean something in the buyer’s industry.",
         ],
       },
@@ -321,7 +321,7 @@ export const ARTICLES: Article[] = [
         heading: "How to make an offer without wasting a month",
         paragraphs: [
           "Open with a number you can fund, not a number you hope starts a debate. Say what the name is for. Ask for escrow, not a wire to a personal account. A complete transfer is registrar push or auth-code, then the buyer confirms control, then escrow releases funds.",
-          "On this site, names with a published price can be opened at that figure. errorfound.net is offered without a public bin — send a number and a use case to sales@desertrich.com and the agent replies directly.",
+          "On this site, every name is available by offer — send a number and a use case to sales@desertrich.com and the agent replies directly. Serious offers considered.",
         ],
       },
     ],
@@ -353,7 +353,7 @@ export const ARTICLES: Article[] = [
       {
         heading: "Portfolio, not a dump",
         paragraphs: [
-          "Filter the marketplace by category, extension, length, and price. Every name on the grid is a single registration — when it transfers, it leaves the list. That is the only scarcity claim on this site, and it is true of every domain on earth.",
+          "Filter the marketplace by category, extension, and length. Every name on the grid is a single registration — when it transfers, it leaves the list. That is the only scarcity claim on this site, and it is true of every domain on earth.",
         ],
       },
     ],
